@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>전자기 유도 실험실</title>
+<style>
+:root{--bg:#f3f6fb;--panel:#fff;--ink:#182235;--muted:#68758a;--blue:#2563eb;--line:#dfe6f0;--soft:#edf3ff;--green:#0f9d75}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+header{background:linear-gradient(120deg,#10284f,#1d4f91);color:white;padding:28px 20px}
+.wrap{max-width:1120px;margin:auto;padding:0 18px}
+.eyebrow{font-size:12px;letter-spacing:.14em;opacity:.8;font-weight:700}
+h1{margin:7px 0;font-size:clamp(25px,4vw,36px)}
+header p{margin:6px 0 0;color:#d9e7ff}
+main{padding:22px 0 48px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.9fr);gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:0 5px 18px #1d355710}
+.card h2{font-size:18px;margin:0 0 13px}
+.stage{background:linear-gradient(#f8fbff,#eef4fc);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.control{background:#f8faff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.control label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:9px}
+output{color:var(--blue);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue)}
+select{width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.mobile-tabs{display:none;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;gap:7px}
+.mobile-tabs button{flex:1;padding:10px 6px;font-size:13px}
+.mobile-tabs button.active{background:#10284f;color:#fff}
+.panel-hidden{display:none!important}
+button{border:0;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#e9eff9;color:#29405f}
+button:disabled{opacity:.45;cursor:not-allowed}
+.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.metric{padding:12px;background:#f8faff;border:1px solid var(--line);border-radius:11px}
+.metric small{display:block;color:var(--muted);font-size:11px}
+.metric strong{display:block;margin-top:4px;font-size:19px;font-variant-numeric:tabular-nums}
+.status{margin-top:12px;background:var(--soft);border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.6}
+.rightcol{display:grid;gap:18px}
+.graphbox{height:220px}
+.graphbox canvas{width:100%;height:100%}
+.formula{background:#10284f;color:#fff;border-radius:12px;padding:15px;text-align:center}
+.formula .eq{font-size:23px;font-family:Georgia,serif;margin:6px 0}
+.formula small{color:#cbdaf2}
+.explain{font-size:13px;line-height:1.75;color:#43516a}
+.explain strong{color:var(--ink)}
+.steps{display:grid;gap:9px}
+.step{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6}
+.num{flex:0 0 24px;height:24px;border-radius:50%;background:#e8efff;color:var(--blue);display:grid;place-items:center;font-weight:800}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+/* 기본: 작은 화면에서는 모든 내용을 한 페이지에 세로로 이어서 표시 */
+@media(max-width:899px){
+ .layout{grid-template-columns:1fr;gap:12px}
+ .rightcol{grid-template-columns:1fr 1fr;gap:12px}
+ .rightcol .wide{grid-column:1/-1}
+}
+@media(max-width:560px) and (orientation:portrait){
+ .wrap{padding:0 12px}
+ header{padding:16px 12px}
+ header p{font-size:13px}
+ main{padding:12px 0 24px}
+ .layout{grid-template-columns:1fr;gap:12px}
+ .rightcol{grid-template-columns:1fr;gap:12px}
+ .rightcol .wide{grid-column:auto}
+ .controls{grid-template-columns:1fr 1fr;gap:8px}
+ .control{padding:9px}
+ .readouts{grid-template-columns:repeat(3,1fr);gap:6px}
+ .metric{padding:8px}
+ .metric strong{font-size:15px}
+ .metric small{font-size:10px}
+ .card{padding:12px}
+ .stage canvas{width:100%;height:auto}
+ .graphbox{height:185px}
+}
+/* PC 및 가로모드: 실험/측정/원리/순서를 한 화면에 배치 */
+@media (min-width:900px) and (min-height:620px),
+       (orientation:landscape) and (min-width:600px) and (max-height:620px){
+ body{overflow:hidden}
+ header{padding:10px 18px}
+ header .wrap{max-width:1500px}
+ .eyebrow{font-size:10px}
+ h1{font-size:24px;margin:2px 0}
+ header p{font-size:12px;margin:2px 0 0}
+ main{height:calc(100vh - 82px);padding:10px 0}
+ .wrap{max-width:1500px}
+ .layout{height:100%;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+ .card{padding:10px;border-radius:12px;min-height:0}
+ .card h2{font-size:14px;margin:0 0 7px}
+ .layout>.card{display:flex;flex-direction:column;min-height:0}
+ .stage{min-height:0}
+ .layout>.card .stage canvas{height:clamp(155px,31vh,250px);width:100%}
+ .controls{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+ .control{padding:7px}
+ .control label{font-size:11px;margin-bottom:4px}
+ input[type=range]{margin:2px 0}
+ select{padding:5px;font-size:11px}
+ .actions{gap:6px;margin-top:8px}
+ button{padding:7px 10px;font-size:11px}
+ .readouts{gap:6px;margin-top:8px}
+ .metric{padding:7px}
+ .metric small{font-size:10px}
+ .metric strong{font-size:15px;margin-top:2px}
+ .status{padding:7px 9px;font-size:11px;line-height:1.4;margin-top:7px}
+ .rightcol{height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
+ .rightcol>.card{min-height:0;overflow:hidden}
+ .rightcol .wide{grid-column:auto}
+ .rightcol .stage canvas{height:clamp(85px,17vh,135px);width:100%}
+ .graphbox{height:clamp(85px,17vh,135px)}
+ .explain{font-size:10.5px;line-height:1.45;margin:5px 0 0}
+ .formula{padding:7px}
+ .formula .eq{font-size:18px;margin:2px 0}
+ .formula small{font-size:9px}
+ .steps{gap:5px}
+ .step{font-size:10.5px;line-height:1.35;gap:6px}
+ .num{flex-basis:18px;height:18px;font-size:10px}
+ footer{display:none}
+}
+@media (orientation:landscape) and (min-width:600px) and (max-height:620px){
+ /* 모바일 가로 화면은 높이가 짧으므로 요소와 글자를 더 압축 */
+ header{padding:4px 10px}
+ h1{font-size:19px}
+ header p{font-size:10px}
+ main{height:calc(100vh - 57px);padding:5px 0}
+ .wrap{padding-left:10px;padding-right:10px}
+ .layout{gap:7px}
+ .card{padding:7px}
+ .card h2{font-size:12px;margin-bottom:4px}
+ .layout>.card .stage canvas{height:clamp(105px,26vh,145px)}
+ .rightcol{gap:7px}
+ .rightcol .stage canvas,.graphbox{height:clamp(65px,15vh,95px)}
+ .explain,.step{font-size:9px}
+ .formula{padding:5px}
+ .formula .eq{font-size:15px}
+ .controls{gap:5px;margin-top:5px}
+ .control{padding:5px}
+ .actions,.readouts{margin-top:5px}
+ .status{font-size:9px;padding:5px}
+}
+/* 작은 태블릿·휴대폰 가로 화면: 글자 잘림을 막고 공간을 재분배 */
+@media (orientation:landscape) and (min-width:600px) and (max-width:899px) and (max-height:620px){
+ header{padding:3px 9px}
+ .eyebrow{font-size:8px}
+ h1{font-size:16px}
+ header p{font-size:9px}
+ main{height:calc(100vh - 48px);padding:4px 0}
+ .wrap{padding-left:8px;padding-right:8px}
+ .layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px}
+ .layout>.card{padding:6px}
+ .layout>.card .stage canvas{height:clamp(78px,20vh,105px)}
+ .controls{gap:4px;margin-top:4px}
+ .control{padding:4px}
+ .control label{font-size:9px}
+ .rightcol{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:5px}
+ .rightcol>.card{padding:5px;overflow:hidden}
+ .rightcol .stage canvas,.graphbox{height:clamp(52px,13vh,70px)}
+ .card h2{font-size:10px;margin-bottom:3px}
+ .explain,.step{font-size:8px;line-height:1.25}
+ .formula{padding:4px}
+ .formula .eq{font-size:13px}
+ .formula small{font-size:8px}
+ .steps{gap:3px}
+ .step{gap:4px}
+ .num{flex-basis:14px;height:14px;font-size:8px}
+ .status{font-size:8px;line-height:1.2;padding:4px}
+ .metric{padding:4px}
+ .metric small{font-size:8px}
+ .metric strong{font-size:12px}
+ button{font-size:9px;padding:5px 7px}
+ select{font-size:9px;padding:3px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">PHYSICS INTERACTIVE LAB</div>
+<h1>전자기 유도 실험실</h1>
+<p>자석과 코일의 상대적인 운동으로 유도 기전력이 어떻게 달라지는지 관찰해 보세요.</p>
+</div></header>
+<main class="wrap">
+<div class="layout">
+<section class="card" data-panel="experiment">
+<h2>① 실험 장치</h2>
+<div class="stage"><canvas id="scene" width="760" height="340" aria-label="막대자석이 코일에 접근하거나 멀어지는 실험 애니메이션"></canvas></div>
+<div class="controls">
+<div class="control"><label for="speed">자석 이동 속도 <output id="speedOut">중간</output></label><input id="speed" type="range" min="1" max="10" value="5"></div>
+<div class="control"><label for="turns">코일 감은 수 <output id="turnsOut">200회</output></label><input id="turns" type="range" min="50" max="500" step="50" value="200"></div>
+<div class="control"><label for="pole">자석이 먼저 향하는 극</label><select id="pole"><option value="1">N극</option><option value="-1">S극</option></select></div>
+
+</div>
+<div class="actions">
+<button id="start">실험 시작</button><button class="secondary" id="pause">일시정지</button><button class="secondary" id="reset">초기화</button>
+</div>
+<div class="readouts">
+<div class="metric"><small>유도 기전력 (모형값)</small><strong id="emf">0.00 V</strong></div>
+<div class="metric"><small>자기 선속 (상대값)</small><strong id="flux">0.00</strong></div>
+<div class="metric"><small>경과 시간</small><strong id="time">0.00 s</strong></div>
+</div>
+<div class="status" id="status" aria-live="polite">실험을 시작하면 자석이 코일에 접근했다가 멀어지는 왕복운동을 반복합니다. 속도와 코일 감은 수, 자석의 극을 바꾸어 관찰해 보세요.</div>
+</section>
+<aside class="rightcol">
+<section class="card" data-panel="measure">
+<h2>② 검류계</h2>
+<div class="stage"><canvas id="meter" width="420" height="210" aria-label="유도 전류의 방향과 상대적인 크기를 나타내는 검류계"></canvas></div>
+<p class="explain">바늘이 오른쪽 또는 왼쪽으로 움직이는 것은 유도 전류의 방향이 달라졌음을 뜻합니다. 바늘의 편향이 클수록 이 모형에서 유도 기전력의 크기가 큽니다.</p>
+</section>
+<section class="card wide" data-panel="measure">
+<h2>③ 시간에 따른 유도 기전력</h2>
+<div class="graphbox"><canvas id="graph" width="680" height="260" aria-label="시간에 따른 유도 기전력 그래프"></canvas></div>
+<p class="explain">가로축은 시간, 세로축은 유도 기전력입니다. 자석이 움직이는 동안 값이 변하고, 자석이 멈추면 유도 기전력은 0에 가까워집니다.</p>
+</section>
+<section class="card wide" data-panel="learn">
+<h2>④ 실험에서 발견할 원리</h2>
+<div class="formula"><small>패러데이 전자기 유도 법칙</small><div class="eq">ℰ = −N · ΔΦ / Δt</div><small>유도 기전력 = − 코일 감은 수 × 자기 선속의 시간에 따른 변화율</small></div>
+<div class="explain" style="margin-top:12px">
+<strong>자기 선속</strong>은 코일을 통과하는 자기장의 양을 나타내는 물리량입니다. 자석과 코일 사이의 상대적인 위치가 바뀌면 코일을 통과하는 자기 선속도 달라질 수 있습니다.<br>
+<strong>마이너스 부호와 렌츠 법칙</strong>은 유도 전류가 만들어 내는 자기장이 원래의 자기 선속 변화에 반대되는 방향임을 나타냅니다.
+</div>
+</section>
+<section class="card wide" data-panel="learn">
+<h2>⑤ 실험 순서</h2>
+<div class="steps">
+<div class="step"><span class="num">1</span><span>자석의 극을 선택하고 실험을 시작합니다. 자석은 자동으로 왕복운동합니다.</span></div>
+<div class="step"><span class="num">2</span><span>자석의 이동 속도를 바꾸어 유도 기전력의 최대 크기를 비교합니다.</span></div>
+<div class="step"><span class="num">3</span><span>코일의 감은 수를 바꾸고 그래프의 높이가 어떻게 달라지는지 관찰합니다.</span></div>
+<div class="step"><span class="num">4</span><span>자석의 극을 바꾸어 검류계 바늘의 방향을 비교합니다. 왕복운동 중 접근·멀어짐에 따라서도 방향이 바뀝니다.</span></div>
+</div>
+</section>
+</aside>
+</div>
+</main>
+<footer>교육용 개념 모형 · 실제 자석·코일의 복잡한 자기장 분포를 단순화한 시뮬레이션입니다.</footer>
+<script>
+const scene=document.getElementById('scene'), sctx=scene.getContext('2d');
+const meter=document.getElementById('meter'), mctx=meter.getContext('2d');
+const graph=document.getElementById('graph'), gctx=graph.getContext('2d');
+const $=id=>document.getElementById(id);
+let running=false, last=0, elapsed=0, pos=105, emf=0, flux=0, history=[], raf=0;
+const coilX=470;
+function settings(){return {speed:+$('speed').value,turns:+$('turns').value,pole:+$('pole').value}}
+function updateLabels(){
+ const v=settings().speed;
+ $('speedOut').textContent=v<=3?'느림':v<=7?'중간':'빠름';
+ $('turnsOut').textContent=$('turns').value+'회';
+}
+function drawScene(){
+ const w=scene.width,h=scene.height;
+ sctx.clearRect(0,0,w,h);
+ // axis and floor
+ sctx.strokeStyle='#d8e2f0';sctx.lineWidth=2;sctx.beginPath();sctx.moveTo(35,270);sctx.lineTo(725,270);sctx.stroke();
+ sctx.fillStyle='#52627a';sctx.font='16px sans-serif';sctx.fillText('막대자석',Math.max(25,pos-35),65);sctx.fillText('코일',coilX-12,65);
+ // coil turns
+ for(let i=0;i<11;i++){let x=coilX-48+i*9;
+  sctx.beginPath();sctx.ellipse(x,177,9,65,0,0,Math.PI*2);
+  sctx.strokeStyle='#b66b2d';sctx.lineWidth=3;sctx.stroke();
+ }
+ // wires to meter
+ sctx.strokeStyle='#b66b2d';sctx.lineWidth=3;sctx.beginPath();sctx.moveTo(coilX-48,242);sctx.lineTo(coilX-48,292);sctx.lineTo(300,292);sctx.lineTo(300,315);sctx.stroke();
+ sctx.beginPath();sctx.moveTo(coilX+48,242);sctx.lineTo(coilX+48,292);sctx.lineTo(530,292);sctx.lineTo(530,315);sctx.stroke();
+ // magnet, first-facing pole is on right
+ const p=settings().pole, x=pos;
+ const leftColor=p===1?'#2563eb':'#dc4545',rightColor=p===1?'#dc4545':'#2563eb';
+ sctx.fillStyle=leftColor;sctx.fillRect(x-72,143,72,68);
+ sctx.fillStyle=rightColor;sctx.fillRect(x,143,72,68);
+ sctx.strokeStyle='#26364d';sctx.lineWidth=2;sctx.strokeRect(x-72,143,144,68);
+ sctx.fillStyle='white';sctx.font='bold 26px sans-serif';sctx.textAlign='center';
+ sctx.fillText(p===1?'S':'N',x-36,185);sctx.fillText(p===1?'N':'S',x+36,185);sctx.textAlign='left';
+ // motion arrow
+ if(running){sctx.strokeStyle='#2563eb';sctx.fillStyle='#2563eb';sctx.lineWidth=4;
+  let dir=Math.sin(2*Math.PI*elapsed/8)>=0?1:-1, ax=x+72+(dir===1?8:-8), ay=120;
+  sctx.beginPath();sctx.moveTo(ax,ay);sctx.lineTo(ax+dir*42,ay);sctx.stroke();
+  sctx.beginPath();sctx.moveTo(ax+dir*42,ay);sctx.lineTo(ax+dir*30,ay-8);sctx.lineTo(ax+dir*30,ay+8);sctx.closePath();sctx.fill();
+ }
+ sctx.fillStyle='#52627a';sctx.font='13px sans-serif';sctx.fillText('자석이 코일에 가까워질수록 / 멀어질수록 자기 선속이 변합니다.',35,330);
+}
+function drawMeter(){
+ mctx.clearRect(0,0,meter.width,meter.height);
+ mctx.fillStyle='#f8fbff';mctx.fillRect(0,0,meter.width,meter.height);
+ const cx=210,cy=160,r=112;
+ mctx.strokeStyle='#30445f';mctx.lineWidth=5;mctx.beginPath();mctx.arc(cx,cy,r,Math.PI,0);mctx.stroke();
+ mctx.fillStyle='#30445f';mctx.font='14px sans-serif';mctx.textAlign='center';
+ mctx.fillText('−',cx-r+5,cy+24);mctx.fillText('0',cx,cy-r+17);mctx.fillText('+',cx+r-5,cy+24);
+ for(let i=0;i<=10;i++){let a=Math.PI-i*Math.PI/10;
+  mctx.beginPath();mctx.moveTo(cx+Math.cos(a)*(r-4),cy-Math.sin(a)*(r-4));mctx.lineTo(cx+Math.cos(a)*(r-15),cy-Math.sin(a)*(r-15));mctx.strokeStyle='#65758d';mctx.lineWidth=2;mctx.stroke();
+ }
+ let angle=Math.PI/2-Math.max(-1,Math.min(1,emf/2.5))*1.15;
+ mctx.beginPath();mctx.moveTo(cx,cy);mctx.lineTo(cx+Math.cos(angle)*88,cy-Math.sin(angle)*88);mctx.strokeStyle='#e04b4b';mctx.lineWidth=5;mctx.lineCap='round';mctx.stroke();
+ mctx.beginPath();mctx.arc(cx,cy,9,0,Math.PI*2);mctx.fillStyle='#26364d';mctx.fill();
+ mctx.fillStyle='#52627a';mctx.font='13px sans-serif';mctx.fillText('유도 기전력의 방향과 상대적인 크기',cx,198);
+}
+function drawGraph(){
+ const w=graph.width,h=graph.height,pad=45;
+ gctx.clearRect(0,0,w,h);gctx.fillStyle='#fff';gctx.fillRect(0,0,w,h);
+ gctx.strokeStyle='#e4eaf2';gctx.lineWidth=1;
+ for(let i=0;i<=4;i++){let y=pad+i*(h-2*pad)/4;gctx.beginPath();gctx.moveTo(pad,y);gctx.lineTo(w-12,y);gctx.stroke()}
+ gctx.strokeStyle='#708098';gctx.lineWidth=2;gctx.beginPath();gctx.moveTo(pad,h/2);gctx.lineTo(w-12,h/2);gctx.stroke();
+ gctx.fillStyle='#52627a';gctx.font='13px sans-serif';gctx.fillText('유도 기전력 (V)',8,20);gctx.fillText('시간',w-48,h-8);
+ if(history.length<2)return;
+ let max=Math.max(1,...history.map(v=>Math.abs(v.v)));
+ gctx.beginPath();history.forEach((v,i)=>{let x=pad+i/(Math.max(1,history.length-1))*(w-pad-16);let y=h/2-v.v/max*(h/2-pad);if(i===0)gctx.moveTo(x,y);else gctx.lineTo(x,y)});
+ gctx.strokeStyle='#2563eb';gctx.lineWidth=3;gctx.stroke();
+}
+function fluxAt(x){
+ const cfg=settings();
+ // 교육용 단순 모형: 코일 중심과 자석의 상대 위치에 따른 선속 프로파일
+ const d=(x+72-coilX)/95;
+ return cfg.pole*1.0/(1+d*d);
+}
+function compute(dt){
+ const cfg=settings();
+ const newFlux=fluxAt(pos);
+ // 실제 프레임 시간 간격을 사용해 자기 선속의 변화율을 계산
+ if(dt>0){
+   emf=-(cfg.turns/200)*((newFlux-flux)/dt)*0.12;
+ } else { emf=0; }
+ flux=newFlux;
+ $('emf').textContent=emf.toFixed(2)+' V';
+ $('flux').textContent=flux.toFixed(3);
+ $('time').textContent=elapsed.toFixed(2)+' s';
+ history.push({t:elapsed,v:emf});if(history.length>220)history.shift();
+ const moving=Math.abs(emf)>0.015;
+ $('status').textContent=moving
+ ? '자기 선속이 변하고 있어 유도 기전력이 발생하고 있습니다. 그래프와 검류계의 방향을 관찰해 보세요.'
+ : '자기 선속의 변화율이 거의 0입니다. 자석이 순간적으로 방향을 바꾸는 지점에서는 속도가 0에 가까워져 유도 기전력도 작아집니다.';
+ drawMeter();drawGraph();
+}
+function tick(ts){
+ if(!running)return;
+ if(!last)last=ts;
+ const dt=Math.min((ts-last)/1000,0.04);last=ts;elapsed+=dt;
+ const cfg=settings();
+ // 사인/코사인 기반 왕복 운동: 양 끝에서 속도가 자연스럽게 0이 되어 방향이 부드럽게 바뀜
+ const center=350, amplitude=255, omega=2*Math.PI/8;
+ pos=center-amplitude*Math.cos(omega*elapsed);
+ compute(dt);drawScene();raf=requestAnimationFrame(tick);
+}
+function start(){if(running)return;running=true;last=0;flux=fluxAt(pos);$('start').disabled=true;$('pause').disabled=false;raf=requestAnimationFrame(tick)}
+function pause(){running=false;cancelAnimationFrame(raf);$('start').disabled=false;$('pause').disabled=true;drawScene()}
+function reset(){pause();elapsed=0;const cfg=settings();pos=350-255;emf=0;flux=fluxAt(pos);history=[];$('emf').textContent='0.00 V';$('flux').textContent=flux.toFixed(3);$('time').textContent='0.00 s';$('status').textContent='초기화했습니다. 실험 조건을 설정하고 다시 시작하세요.';drawScene();drawMeter();drawGraph()}
+$('start').addEventListener('click',start);$('pause').addEventListener('click',pause);$('reset').addEventListener('click',reset);
+['speed','turns'].forEach(id=>$(id).addEventListener('input',()=>{updateLabels();if(!running)drawScene()}));
+$('pole').addEventListener('change',()=>{if(!running)reset()});
+$('pause').disabled=true;updateLabels();reset();
+// 모든 실험·측정·학습 영역을 하나의 연속된 페이지에 표시합니다.
+
+</script>
+</body>
+</html>
